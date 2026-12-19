@@ -1,0 +1,8 @@
+# Roll number: BSCS26094
+*.exe
+*.out
+*.o
+*.obj
+build/
+tetris_app
+.vs/
