@@ -164,6 +164,40 @@ void start_game() {
     last_fall = get_time();
 }
 
+void rotate_piece() {
+    int n = sizes[type];
+    int turned[4][4];
+    int r = 0;
+    while (r < 4) {
+        int c = 0;
+        while (c < 4) {
+            turned[r][c] = 0;
+            c++;
+        }
+        r++;
+    }
+    r = 0;
+    while (r < n) {
+        int c = 0;
+        while (c < n) {
+            turned[r][c] = piece[n - 1 - c][r];
+            c++;
+        }
+        r++;
+    }
+    if (fits(turned, px, py)) {
+        r = 0;
+        while (r < 4) {
+            int c = 0;
+            while (c < 4) {
+                piece[r][c] = turned[r][c];
+                c++;
+            }
+            r++;
+        }
+    }
+}
+
 void land_piece() {
     int r = 0;
     while (r < 4) {
@@ -191,6 +225,10 @@ int main() {
     img.H = 600;
     srand(time(0));
 
+    cout << "left and right arrows: move" << endl;
+    cout << "up arrow: rotate" << endl;
+    cout << "down arrow: fall faster" << endl;
+    cout << "space: drop" << endl;
     cout << "Q: quit" << endl;
     start_game();
 
@@ -200,7 +238,27 @@ int main() {
         }
 
         if (!game_over) {
+            if (is_key_pressed(263) && fits(piece, px - 1, py)) {
+                px--;
+            }
+            if (is_key_pressed(262) && fits(piece, px + 1, py)) {
+                px++;
+            }
+            if (is_key_pressed(265)) {
+                rotate_piece();
+            }
+            if (is_key_pressed(32)) {
+                while (fits(piece, px, py + 1)) {
+                    py++;
+                }
+                land_piece();
+                last_fall = get_time();
+            }
+
             double delay = 0.5;
+            if (is_key_down(264)) {
+                delay = 0.05;
+            }
             if (get_time() - last_fall >= delay) {
                 if (fits(piece, px, py + 1)) {
                     py++;
