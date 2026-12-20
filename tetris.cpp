@@ -198,6 +198,42 @@ void rotate_piece() {
     }
 }
 
+int clear_lines() {
+    int cleared = 0;
+    int row = 19;
+    while (row >= 0) {
+        int filled = 0;
+        int col = 0;
+        while (col < 10) {
+            if (board[row][col] != 0) {
+                filled++;
+            }
+            col++;
+        }
+        if (filled == 10) {
+            int r = row;
+            while (r > 0) {
+                col = 0;
+                while (col < 10) {
+                    board[r][col] = board[r - 1][col];
+                    col++;
+                }
+                r--;
+            }
+            col = 0;
+            while (col < 10) {
+                board[0][col] = 0;
+                col++;
+            }
+            cleared++;
+        }
+        else {
+            row--;
+        }
+    }
+    return cleared;
+}
+
 void land_piece() {
     int r = 0;
     while (r < 4) {
@@ -210,6 +246,7 @@ void land_piece() {
         }
         r++;
     }
+    clear_lines();
     new_piece();
 }
 
