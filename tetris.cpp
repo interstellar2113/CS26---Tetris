@@ -3,6 +3,8 @@
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
+#include <cstdlib>
+#include <ctime>
 using namespace std;
 
 Picture img; // Draw everything into this Picture and display() will show it in a window.
@@ -18,6 +20,27 @@ int background[3] = {20, 20, 30};
 int grid_line[3] = {45, 45, 60};
 int empty_cell[3] = {30, 30, 42};
 int panel_colour[3] = {32, 32, 48};
+
+int colours[7][3] = { {0, 220, 220}, {230, 210, 0}, {160, 60, 220}, {0, 200, 70},
+                      {220, 40, 40}, {40, 90, 230}, {240, 140, 0} };
+
+int shapes[7][4][4] = {
+    { {0, 0, 0, 0}, {1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0} },
+    { {1, 1, 0, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0} },
+    { {0, 1, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0} },
+    { {0, 1, 1, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0} },
+    { {1, 1, 0, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0} },
+    { {1, 0, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0} },
+    { {0, 0, 1, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0} }
+};
+int sizes[7] = {4, 2, 3, 3, 3, 3, 3};
+
+int piece[4][4];
+int type = 0;
+int px = 0;
+int py = 0;
+bool game_over = false;
+double last_fall = 0;
 
 void fill_rect(Picture& img, int x, int y, int w, int h, int colour[]) {
     int row = y;
@@ -35,6 +58,15 @@ void fill_rect(Picture& img, int x, int y, int w, int h, int colour[]) {
     }
 }
 
+void draw_block(Picture& img, int x, int y, int size, int colour[]) {
+    int dark[3];
+    dark[0] = colour[0] / 2;
+    dark[1] = colour[1] / 2;
+    dark[2] = colour[2] / 2;
+    fill_rect(img, x, y, size, size, dark);
+    fill_rect(img, x + 2, y + 2, size - 4, size - 4, colour);
+}
+
 void draw_board(Picture& img) {
     int row = 0;
     while (row < 20) {
@@ -46,9 +78,26 @@ void draw_board(Picture& img) {
                 fill_rect(img, x, y, cell, cell, grid_line);
                 fill_rect(img, x + 1, y + 1, cell - 2, cell - 2, empty_cell);
             }
+            else {
+                draw_block(img, x, y, cell, colours[board[row][col] - 1]);
+            }
             col++;
         }
         row++;
+    }
+}
+
+void draw_piece(Picture& img) {
+    int r = 0;
+    while (r < 4) {
+        int c = 0;
+        while (c < 4) {
+            if (piece[r][c] == 1) {
+                draw_block(img, board_x + (px + c) * cell, board_y + (py + r) * cell, cell, colours[type]);
+            }
+            c++;
+        }
+        r++;
     }
 }
 
@@ -56,21 +105,111 @@ void draw_panel(Picture& img) {
     fill_rect(img, panel_x, board_y, 160, 20 * cell, panel_colour);
 }
 
+bool fits(int p[4][4], int x, int y) {
+    int r = 0;
+    while (r < 4) {
+        int c = 0;
+        while (c < 4) {
+            if (p[r][c] == 1) {
+                int row = y + r;
+                int col = x + c;
+                if (col < 0 || col >= 10 || row < 0 || row >= 20) {
+                    return false;
+                }
+                if (board[row][col] != 0) {
+                    return false;
+                }
+            }
+            c++;
+        }
+        r++;
+    }
+    return true;
+}
+
+void spawn_piece() {
+    int r = 0;
+    while (r < 4) {
+        int c = 0;
+        while (c < 4) {
+            piece[r][c] = shapes[type][r][c];
+            c++;
+        }
+        r++;
+    }
+    px = (10 - sizes[type]) / 2;
+    py = 0;
+    if (!fits(piece, px, py)) {
+        game_over = true;
+    }
+}
+
+void new_piece() {
+    type = rand() % 7;
+    spawn_piece();
+}
+
+void start_game() {
+    int row = 0;
+    while (row < 20) {
+        int col = 0;
+        while (col < 10) {
+            board[row][col] = 0;
+            col++;
+        }
+        row++;
+    }
+    game_over = false;
+    new_piece();
+    last_fall = get_time();
+}
+
+void land_piece() {
+    int r = 0;
+    while (r < 4) {
+        int c = 0;
+        while (c < 4) {
+            if (piece[r][c] == 1) {
+                board[py + r][px + c] = type + 1;
+            }
+            c++;
+        }
+        r++;
+    }
+    new_piece();
+}
+
 void draw_game(Picture& img) {
     fill_rect(img, 0, 0, img.W, img.H, background);
     draw_board(img);
+    draw_piece(img);
     draw_panel(img);
 }
 
 int main() {
     img.W = 500;
     img.H = 600;
+    srand(time(0));
 
     cout << "Q: quit" << endl;
+    start_game();
 
     while (display(img, 60)) {
         if (is_key_pressed('Q')) {
             close_display();
+        }
+
+        if (!game_over) {
+            double delay = 0.5;
+            if (get_time() - last_fall >= delay) {
+                if (fits(piece, px, py + 1)) {
+                    py++;
+                }
+                else {
+                    land_piece();
+                }
+                last_fall = get_time();
+            }
         }
 
         draw_game(img);
