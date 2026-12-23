@@ -39,12 +39,14 @@ int sizes[7] = {4, 2, 3, 3, 3, 3, 3};
 
 int piece[4][4];
 int type = 0;
+int next_type = 0;
 int px = 0;
 int py = 0;
 bool game_over = false;
 double last_fall = 0;
 int score = 0;
 int lines = 0;
+int level = 0;
 int points[5] = {0, 40, 100, 300, 1200};
 
 const char font[36][7][6] = {
@@ -199,12 +201,34 @@ void draw_piece(Picture& img) {
     }
 }
 
+void draw_preview(Picture& img, int t, int x, int y, int w, int h) {
+    fill_rect(img, x, y, w, h, empty_cell);
+    int n = sizes[t];
+    int start_x = x + (w - n * 22) / 2;
+    int start_y = y + (h - n * 22) / 2;
+    int r = 0;
+    while (r < 4) {
+        int c = 0;
+        while (c < 4) {
+            if (shapes[t][r][c] == 1) {
+                draw_block(img, start_x + c * 22, start_y + r * 22, 22, colours[t]);
+            }
+            c++;
+        }
+        r++;
+    }
+}
+
 void draw_panel(Picture& img) {
     fill_rect(img, panel_x, board_y, 160, 20 * cell, panel_colour);
+    draw_text(img, "NEXT", panel_x + 16, 36, 2, grey);
+    draw_preview(img, next_type, panel_x + 16, 60, 128, 96);
     draw_text(img, "SCORE", panel_x + 16, 180, 2, grey);
     draw_number(img, score, panel_x + 16, 202, 2, white);
     draw_text(img, "LINES", panel_x + 16, 250, 2, grey);
     draw_number(img, lines, panel_x + 16, 272, 2, white);
+    draw_text(img, "LEVEL", panel_x + 16, 320, 2, grey);
+    draw_number(img, level, panel_x + 16, 342, 2, white);
 }
 
 bool fits(int p[4][4], int x, int y) {
@@ -247,7 +271,8 @@ void spawn_piece() {
 }
 
 void new_piece() {
-    type = rand() % 7;
+    type = next_type;
+    next_type = rand() % 7;
     spawn_piece();
 }
 
@@ -263,7 +288,9 @@ void start_game() {
     }
     score = 0;
     lines = 0;
+    level = 0;
     game_over = false;
+    next_type = rand() % 7;
     new_piece();
     last_fall = get_time();
 }
@@ -352,7 +379,8 @@ void land_piece() {
     }
     int n = clear_lines();
     lines = lines + n;
-    score = score + points[n];
+    score = score + points[n] * (level + 1);
+    level = lines / 10;
     new_piece();
 }
 
@@ -398,7 +426,10 @@ int main() {
                 last_fall = get_time();
             }
 
-            double delay = 0.5;
+            double delay = 0.8 - level * 0.07;
+            if (delay < 0.1) {
+                delay = 0.1;
+            }
             if (is_key_down(264)) {
                 delay = 0.05;
             }
