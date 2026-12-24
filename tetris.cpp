@@ -22,6 +22,7 @@ int empty_cell[3] = {30, 30, 42};
 int panel_colour[3] = {32, 32, 48};
 int white[3] = {255, 255, 255};
 int grey[3] = {150, 150, 175};
+int black[3] = {0, 0, 0};
 
 int colours[7][3] = { {0, 220, 220}, {230, 210, 0}, {160, 60, 220}, {0, 200, 70},
                       {220, 40, 40}, {40, 90, 230}, {240, 140, 0} };
@@ -43,6 +44,7 @@ int next_type = 0;
 int px = 0;
 int py = 0;
 bool game_over = false;
+bool paused = false;
 double last_fall = 0;
 int score = 0;
 int lines = 0;
@@ -219,6 +221,23 @@ void draw_preview(Picture& img, int t, int x, int y, int w, int h) {
     }
 }
 
+void draw_controls(Picture& img) {
+    int y = 400;
+    draw_text(img, "ARROWS MOVE", panel_x + 16, y, 2, grey);
+    y = y + 22;
+    draw_text(img, "UP ROTATE", panel_x + 16, y, 2, grey);
+    y = y + 22;
+    draw_text(img, "DOWN FASTER", panel_x + 16, y, 2, grey);
+    y = y + 22;
+    draw_text(img, "SPACE DROP", panel_x + 16, y, 2, grey);
+    y = y + 22;
+    draw_text(img, "P PAUSE", panel_x + 16, y, 2, grey);
+    y = y + 22;
+    draw_text(img, "R RESTART", panel_x + 16, y, 2, grey);
+    y = y + 22;
+    draw_text(img, "Q QUIT", panel_x + 16, y, 2, grey);
+}
+
 void draw_panel(Picture& img) {
     fill_rect(img, panel_x, board_y, 160, 20 * cell, panel_colour);
     draw_text(img, "NEXT", panel_x + 16, 36, 2, grey);
@@ -229,6 +248,7 @@ void draw_panel(Picture& img) {
     draw_number(img, lines, panel_x + 16, 272, 2, white);
     draw_text(img, "LEVEL", panel_x + 16, 320, 2, grey);
     draw_number(img, level, panel_x + 16, 342, 2, white);
+    draw_controls(img);
 }
 
 bool fits(int p[4][4], int x, int y) {
@@ -290,6 +310,7 @@ void start_game() {
     lines = 0;
     level = 0;
     game_over = false;
+    paused = false;
     next_type = rand() % 7;
     new_piece();
     last_fall = get_time();
@@ -389,6 +410,15 @@ void draw_game(Picture& img) {
     draw_board(img);
     draw_piece(img);
     draw_panel(img);
+    if (game_over) {
+        fill_rect(img, board_x, 250, 10 * cell, 90, black);
+        draw_text(img, "GAME OVER", board_x + 60, 265, 3, white);
+        draw_text(img, "PRESS R", board_x + 99, 305, 2, white);
+    }
+    else if (paused) {
+        fill_rect(img, board_x, 270, 10 * cell, 50, black);
+        draw_text(img, "PAUSED", board_x + 87, 284, 3, white);
+    }
 }
 
 int main() {
@@ -400,6 +430,7 @@ int main() {
     cout << "up arrow: rotate" << endl;
     cout << "down arrow: fall faster" << endl;
     cout << "space: drop" << endl;
+    cout << "P: pause   R: restart" << endl;
     cout << "Q: quit" << endl;
     start_game();
 
@@ -407,8 +438,20 @@ int main() {
         if (is_key_pressed('Q')) {
             close_display();
         }
+        if (is_key_pressed('R')) {
+            start_game();
+        }
+        if (is_key_pressed('P') && !game_over) {
+            if (paused) {
+                paused = false;
+                last_fall = get_time();
+            }
+            else {
+                paused = true;
+            }
+        }
 
-        if (!game_over) {
+        if (!game_over && !paused) {
             if (is_key_pressed(263) && fits(piece, px - 1, py)) {
                 px--;
             }
