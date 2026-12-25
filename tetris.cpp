@@ -10,9 +10,10 @@ using namespace std;
 Picture img; // Draw everything into this Picture and display() will show it in a window.
 
 const int cell = 28;
-const int board_x = 20;
+const int board_x = 180;
 const int board_y = 20;
-const int panel_x = 320;
+const int panel_x = 480;
+const int left_x = 20;
 
 int board[20][10];
 
@@ -41,6 +42,8 @@ int sizes[7] = {4, 2, 3, 3, 3, 3, 3};
 int piece[4][4];
 int type = 0;
 int next_type = 0;
+int hold_type = -1;
+bool can_hold = true;
 int px = 0;
 int py = 0;
 bool game_over = false;
@@ -231,6 +234,8 @@ void draw_controls(Picture& img) {
     y = y + 22;
     draw_text(img, "SPACE DROP", panel_x + 16, y, 2, grey);
     y = y + 22;
+    draw_text(img, "C HOLD", panel_x + 16, y, 2, grey);
+    y = y + 22;
     draw_text(img, "P PAUSE", panel_x + 16, y, 2, grey);
     y = y + 22;
     draw_text(img, "R RESTART", panel_x + 16, y, 2, grey);
@@ -249,6 +254,17 @@ void draw_panel(Picture& img) {
     draw_text(img, "LEVEL", panel_x + 16, 320, 2, grey);
     draw_number(img, level, panel_x + 16, 342, 2, white);
     draw_controls(img);
+}
+
+void draw_left(Picture& img) {
+    fill_rect(img, left_x, board_y, 140, 20 * cell, panel_colour);
+    draw_text(img, "HOLD", left_x + 16, 36, 2, grey);
+    if (hold_type == -1) {
+        fill_rect(img, left_x + 16, 60, 108, 96, empty_cell);
+    }
+    else {
+        draw_preview(img, hold_type, left_x + 16, 60, 108, 96);
+    }
 }
 
 bool fits(int p[4][4], int x, int y) {
@@ -311,8 +327,25 @@ void start_game() {
     level = 0;
     game_over = false;
     paused = false;
+    hold_type = -1;
+    can_hold = true;
     next_type = rand() % 7;
     new_piece();
+    last_fall = get_time();
+}
+
+void hold_piece() {
+    if (hold_type == -1) {
+        hold_type = type;
+        new_piece();
+    }
+    else {
+        int old = hold_type;
+        hold_type = type;
+        type = old;
+        spawn_piece();
+    }
+    can_hold = false;
     last_fall = get_time();
 }
 
@@ -402,6 +435,7 @@ void land_piece() {
     lines = lines + n;
     score = score + points[n] * (level + 1);
     level = lines / 10;
+    can_hold = true;
     new_piece();
 }
 
@@ -410,6 +444,7 @@ void draw_game(Picture& img) {
     draw_board(img);
     draw_piece(img);
     draw_panel(img);
+    draw_left(img);
     if (game_over) {
         fill_rect(img, board_x, 250, 10 * cell, 90, black);
         draw_text(img, "GAME OVER", board_x + 60, 265, 3, white);
@@ -422,7 +457,7 @@ void draw_game(Picture& img) {
 }
 
 int main() {
-    img.W = 500;
+    img.W = 660;
     img.H = 600;
     srand(time(0));
 
@@ -430,6 +465,7 @@ int main() {
     cout << "up arrow: rotate" << endl;
     cout << "down arrow: fall faster" << endl;
     cout << "space: drop" << endl;
+    cout << "C: hold" << endl;
     cout << "P: pause   R: restart" << endl;
     cout << "Q: quit" << endl;
     start_game();
@@ -460,6 +496,9 @@ int main() {
             }
             if (is_key_pressed(265)) {
                 rotate_piece();
+            }
+            if (is_key_pressed('C') && can_hold) {
+                hold_piece();
             }
             if (is_key_pressed(32)) {
                 while (fits(piece, px, py + 1)) {
