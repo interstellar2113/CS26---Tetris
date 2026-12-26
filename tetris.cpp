@@ -439,9 +439,33 @@ void land_piece() {
     new_piece();
 }
 
+void draw_ghost(Picture& img) {
+    int gy = py;
+    while (fits(piece, px, gy + 1)) {
+        gy++;
+    }
+    int r = 0;
+    while (r < 4) {
+        int c = 0;
+        while (c < 4) {
+            if (piece[r][c] == 1) {
+                int x = board_x + (px + c) * cell;
+                int y = board_y + (gy + r) * cell;
+                fill_rect(img, x + 2, y + 2, cell - 4, cell - 4, colours[type]);
+                fill_rect(img, x + 4, y + 4, cell - 8, cell - 8, empty_cell);
+            }
+            c++;
+        }
+        r++;
+    }
+}
+
 void draw_game(Picture& img) {
     fill_rect(img, 0, 0, img.W, img.H, background);
     draw_board(img);
+    if (!game_over) {
+        draw_ghost(img);
+    }
     draw_piece(img);
     draw_panel(img);
     draw_left(img);
